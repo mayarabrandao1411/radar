@@ -115,9 +115,10 @@ function Painel({ onLogout }) {
   }
 
   const abas = [
-    { id: 'editor', label: '✏️ Editor Visual' },
+    { id: 'editor', label: 'Editor Visual' },
     { id: 'produtos', label: 'Produtos' },
     { id: 'config', label: 'Configurações' },
+    { id: 'dados', label: 'Dados' },
   ]
 
   return (
@@ -132,16 +133,17 @@ function Painel({ onLogout }) {
         ))}
       </div>
       <div className={`flex-1 ${aba === 'editor' ? '' : 'px-4 sm:px-8 py-6'}`}>
-        {aba === 'editor' && <EditorVisual />}
+        {aba === 'editor' && <EditorVisual onSalvar={handleSalvar} salvo={salvo} />}
         {aba === 'produtos' && <AbaProdutos />}
         {aba === 'config' && <AbaConfig />}
+        {aba === 'dados' && <AbaDados />}
       </div>
     </div>
   )
 }
 
 // ── EDITOR VISUAL ─────────────────────────────────────────────────────────────
-function EditorVisual() {
+function EditorVisual({ onSalvar, salvo }) {
   const { config, setConfig, produtos, salvarProduto, destaqueIds } = useSite()
   // Estado local para debounce — preview só atualiza ao sair do campo (onBlur)
   const [rascunho, setRascunho] = useState(config)
@@ -233,7 +235,7 @@ function EditorVisual() {
                   <div className="flex gap-2 mt-4 flex-wrap">
                     <button onClick={() => setModalBanner(true)}
                       className="bg-white text-grafite text-xs font-semibold px-4 py-2 rounded-lg">
-                      ✏️ Editar banner
+                      Editar banner
                     </button>
                     <button onClick={() => bannerRef.current.click()}
                       className="bg-laranja text-white text-xs font-semibold px-4 py-2 rounded-lg">
@@ -310,6 +312,15 @@ function EditorVisual() {
             </>
           )}
           <Rodape isEditing />
+
+          {/* Barra salvar — rodapé fixo do preview */}
+          <div className="sticky bottom-0 bg-white border-t border-gray-200 px-4 py-3 flex items-center justify-between gap-3">
+            <p className="text-xs text-gray-400 hidden sm:block">Alterações salvas automaticamente neste navegador.</p>
+            <button onClick={onSalvar}
+              className={`btn-laranja text-sm py-2.5 px-6 w-full sm:w-auto transition-all ${salvo ? 'bg-green-500 hover:bg-green-500' : ''}`}>
+              {salvo ? '✓ Salvo!' : 'Salvar alterações'}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -510,6 +521,94 @@ function AbaConfig() {
         <Campo label="Subtítulo" value={local.banners?.[0]?.subtitulo || ''} onChange={(v) => atualizarBanner('subtitulo', v)} />
       </div>
       <button onClick={salvar} className="btn-laranja w-fit">{salvo ? '✓ Aplicado!' : 'Aplicar configurações'}</button>
+    </div>
+  )
+}
+
+// ── ABA DADOS (Exportar / Importar JSON) ────────────────────────────────────
+function AbaDados() {
+  const { config, setConfig, produtos, setProdutos } = useSite()
+  const [importErro, setImportErro] = useState('')
+  const [importOk, setImportOk] = useState(false)
+  const fileRef = useRef()
+
+  function exportar() {
+    const dados = { config, produtos, exportadoEm: new Date().toISOString() }
+    const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `radar-util-backup-${new Date().toISOString().split('T')[0]}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  function importar(e) {
+    const file = e.target.files[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      try {
+        const dados = JSON.parse(ev.target.result)
+        if (!dados.config || !dados.produtos) throw new Error('Arquivo inválido')
+        setConfig(dados.config)
+        setProdutos(dados.produtos)
+        setImportOk(true)
+        setImportErro('')
+        setTimeout(() => setImportOk(false), 3000)
+      } catch {
+        setImportErro('Arquivo inválido. Use um backup exportado por este painel.')
+      }
+    }
+    reader.readAsText(file)
+    e.target.value = ''
+  }
+
+  return (
+    <div className="max-w-xl flex flex-col gap-6">
+      {/* Aviso importante */}
+      <div className="bg-yellow-50 border border-yellow-200 rounded-2xl p-4">
+        <p className="font-semibold text-yellow-800 text-sm mb-1">Como os dados são salvos</p>
+        <p className="text-xs text-yellow-700 leading-relaxed">
+          Todas as alterações feitas no admin ficam salvas no <strong>localStorage deste navegador</strong>.
+          Isso significa que:
+        </p>
+        <ul className="text-xs text-yellow-700 mt-2 space-y-1 list-disc list-inside">
+          <li>Se você editar no <strong>celular</strong>, as mudanças não aparecem no <strong>PC</strong> (e vice-versa).</li>
+          <li>Limpar o cache/dados do navegador apaga tudo.</li>
+          <li>Para sincronizar entre dispositivos, use <strong>Exportar</strong> e <strong>Importar</strong> abaixo, ou conecte ao Supabase.</li>
+        </ul>
+      </div>
+
+      {/* Exportar */}
+      <div className="card p-5 flex flex-col gap-3">
+        <p className="font-semibold text-grafite">Exportar dados</p>
+        <p className="text-xs text-gray-500">Baixa um arquivo .json com todos os produtos e configurações. Use para fazer backup ou transferir para outro dispositivo.</p>
+        <button onClick={exportar} className="btn-laranja w-fit text-sm py-2.5 px-5">
+          Baixar backup (.json)
+        </button>
+      </div>
+
+      {/* Importar */}
+      <div className="card p-5 flex flex-col gap-3">
+        <p className="font-semibold text-grafite">Importar dados</p>
+        <p className="text-xs text-gray-500">Carrega um arquivo .json exportado por este painel. <strong>Substitui todos os dados atuais.</strong></p>
+        <button onClick={() => fileRef.current.click()} className="bg-gray-100 hover:bg-gray-200 text-grafite font-semibold text-sm py-2.5 px-5 rounded-xl w-fit transition-colors">
+          Selecionar arquivo .json
+        </button>
+        <input ref={fileRef} type="file" accept=".json,application/json" onChange={importar} className="hidden" />
+        {importOk && <p className="text-xs text-green-600 font-medium">✓ Dados importados com sucesso!</p>}
+        {importErro && <p className="text-xs text-red-500">{importErro}</p>}
+      </div>
+
+      {/* Supabase */}
+      <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4">
+        <p className="font-semibold text-grafite text-sm mb-1">Sincronização real entre dispositivos</p>
+        <p className="text-xs text-gray-500 leading-relaxed">
+          Para que celular e PC vejam os mesmos dados automaticamente, conecte ao Supabase.
+          Veja as instruções em <code className="bg-gray-200 px-1 rounded">src/services/produtos.js</code> e no README.
+        </p>
+      </div>
     </div>
   )
 }
