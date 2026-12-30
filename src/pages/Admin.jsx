@@ -115,7 +115,7 @@ function Painel({ onLogout }) {
   }
 
   const abas = [
-    { id: 'editor', label: 'Editor Visual' },
+    { id: 'editor', label: 'Editor' },
     { id: 'produtos', label: 'Produtos' },
     { id: 'config', label: 'Configurações' },
     { id: 'dados', label: 'Dados' },
@@ -220,7 +220,7 @@ function EditorVisual({ onSalvar, salvo }) {
 
           {pagina === 'inicio' && (
             <>
-              {/* Banner — botão explícito, sem hover */}
+              {/* Banner */}
               <section
                 className="w-full min-h-[260px] sm:min-h-[340px] flex items-end relative overflow-hidden"
                 style={banner.imagem
@@ -233,15 +233,21 @@ function EditorVisual({ onSalvar, salvo }) {
                   <p className="text-white text-2xl sm:text-4xl font-bold leading-tight">{banner.titulo || config.nome}</p>
                   {banner.subtitulo && <p className="text-white/80 text-base mt-1">{banner.subtitulo}</p>}
                   <div className="flex gap-2 mt-4 flex-wrap">
-                    <button onClick={() => setModalBanner(true)}
-                      className="bg-white text-grafite text-xs font-semibold px-4 py-2 rounded-lg">
-                      Editar banner
+                    <button type="button" onClick={() => setModalBanner(true)}
+                      className="bg-white text-grafite text-xs font-semibold px-4 py-2.5 rounded-lg">
+                      Editar textos
                     </button>
-                    <button onClick={() => bannerRef.current.click()}
-                      className="bg-laranja text-white text-xs font-semibold px-4 py-2 rounded-lg">
-                      Trocar foto
+                    <button type="button" onClick={() => bannerRef.current.click()}
+                      className="bg-laranja text-white text-xs font-semibold px-4 py-2.5 rounded-lg">
+                      Trocar foto do banner
                     </button>
                     <input ref={bannerRef} type="file" accept="image/*" className="hidden" onChange={handleBannerFile} />
+                    {banner.imagem && (
+                      <button type="button" onClick={() => aplicarConfig({ ...rascunho, banners: [{ ...(rascunho.banners?.[0] || {}), imagem: '' }] })}
+                        className="bg-white/20 text-white text-xs font-semibold px-4 py-2.5 rounded-lg border border-white/30">
+                        Remover foto
+                      </button>
+                    )}
                   </div>
                 </div>
               </section>
@@ -313,11 +319,13 @@ function EditorVisual({ onSalvar, salvo }) {
           )}
           <Rodape isEditing />
 
-          {/* Barra salvar — rodapé fixo do preview */}
-          <div className="sticky bottom-0 bg-white border-t border-gray-200 px-4 py-3 flex items-center justify-between gap-3">
-            <p className="text-xs text-gray-400 hidden sm:block">Alterações salvas automaticamente neste navegador.</p>
+          {/* Barra salvar — rodapé fixo do preview, visível em mobile e desktop */}
+          <div className="sticky bottom-0 z-10 bg-white border-t border-gray-200 px-4 py-3 flex items-center gap-3 shadow-[0_-2px_8px_rgba(0,0,0,0.06)]">
+            <p className="text-xs text-gray-400 hidden sm:block flex-1">Salvo automaticamente neste navegador.</p>
             <button onClick={onSalvar}
-              className={`btn-laranja text-sm py-2.5 px-6 w-full sm:w-auto transition-all ${salvo ? 'bg-green-500 hover:bg-green-500' : ''}`}>
+              className={`text-sm font-semibold py-3 px-6 rounded-xl w-full sm:w-auto transition-all ${
+                salvo ? 'bg-green-500 text-white' : 'bg-laranja hover:bg-laranja-escuro text-white'
+              }`}>
               {salvo ? '✓ Salvo!' : 'Salvar alterações'}
             </button>
           </div>
