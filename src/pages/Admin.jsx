@@ -2,20 +2,24 @@
  * ADMIN — /admin
  * Senha via VITE_ADMIN_PASS no .env. Para segurança real use Supabase Auth + RLS.
  */
-import { useState, useRef } from 'react'
+import { useState, useRef, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useSite } from '../context/SiteContext'
+import { configSite as configPadrao } from '../data/config'
+import { produtos as produtosPadrao } from '../data/produtos'
 import CardProduto from '../components/CardProduto'
 import CardCategoria from '../components/CardCategoria'
 import BlocoRedes from '../components/BlocoRedes'
 import Rodape from '../components/Rodape'
 import Header from '../components/Header'
+import { Campo, CampoImagem, comprimirImagem } from './adminHelpers'
 
 const SENHA = import.meta.env.VITE_ADMIN_PASS
 const SESSION_KEY = 'radar_admin_ok'
 const SLUGS = ['beleza', 'autocuidado', 'treino', 'comida', 'roupas']
 const NOMES = { beleza: 'Beleza', autocuidado: 'Autocuidado', treino: 'Treino', comida: 'Comida', roupas: 'Roupas' }
 
+// ── LOGIN ─────────────────────────────────────────────────────────────────────
 function TelaLogin({ onLogin }) {
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState(false)
@@ -48,31 +52,77 @@ function TelaLogin({ onLogin }) {
   )
 }
 
+// ── RAIZ ──────────────────────────────────────────────────────────────────────
 export default function Admin() {
   const [auth, setAuth] = useState(() => sessionStorage.getItem(SESSION_KEY) === '1')
   if (!auth) return <TelaLogin onLogin={() => setAuth(true)} />
   return <Painel onLogout={() => { sessionStorage.removeItem(SESSION_KEY); setAuth(false) }} />
 }
 
+// ── BARRA SALVAR (fixa no topo do painel) ─────────────────────────────────────
+function BarraSalvar({ onSalvar, onRestaurar, salvo }) {
+  const [confirmReset, setConfirmReset] = useState(false)
+  return (
+    <div className="bg-grafite text-white px-4 sm:px-8 py-2 flex items-center justify-between gap-3 flex-wrap">
+      <div className="flex items-center gap-3">
+        <img src="/logo-radar-util.png" alt="Logo" className="w-7 h-7 rounded-full" />
+        <span className="font-bold text-sm">Admin — Radar Útil</span>
+      </div>
+      <div className="flex items-center gap-2 flex-wrap">
+        {!confirmReset ? (
+          <button onClick={() => setConfirmReset(true)}
+            className="text-xs text-gray-400 hover:text-white border border-gray-600 px-3 py-1.5 rounded-lg transition-colors">
+            Restaurar padrão
+          </button>
+        ) : (
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-yellow-300">Tem certeza?</span>
+            <button onClick={() => { onRestaurar(); setConfirmReset(false) }}
+              className="text-xs bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg">Sim, restaurar</button>
+            <button onClick={() => setConfirmReset(false)}
+              className="text-xs text-gray-400 hover:text-white px-2 py-1.5">Cancelar</button>
+          </div>
+        )}
+        <button onClick={onSalvar}
+          className={`text-sm font-semibold px-5 py-1.5 rounded-lg transition-all ${salvo ? 'bg-green-500 text-white' : 'bg-laranja hover:bg-laranja-escuro text-white'}`}>
+          {salvo ? '✓ Salvo!' : 'Salvar alterações'}
+        </button>
+        <Link to="/" className="text-xs text-gray-300 hover:text-white underline">Ver site</Link>
+        <button onClick={() => { sessionStorage.removeItem(SESSION_KEY); window.location.reload() }}
+          className="text-xs text-gray-400 hover:text-white underline">Sair</button>
+      </div>
+    </div>
+  )
+}
+
 function Painel({ onLogout }) {
+  const { setConfig, setProdutos } = useSite()
   const [aba, setAba] = useState('editor')
+  const [salvo, setSalvo] = useState(false)
+
+  function handleSalvar() {
+    // O contexto já persiste no localStorage a cada mudança.
+    // Este botão dá confirmação visual explícita ao usuário.
+    setSalvo(true)
+    setTimeout(() => setSalvo(false), 2500)
+  }
+
+  function handleRestaurar() {
+    setConfig(configPadrao)
+    setProdutos(produtosPadrao)
+    setSalvo(true)
+    setTimeout(() => setSalvo(false), 2500)
+  }
+
   const abas = [
     { id: 'editor', label: '✏️ Editor Visual' },
     { id: 'produtos', label: 'Produtos' },
     { id: 'config', label: 'Configurações' },
   ]
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-grafite text-white px-4 sm:px-8 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <img src="/logo-radar-util.png" alt="Logo" className="w-8 h-8 rounded-full" />
-          <span className="font-bold text-sm">Admin — Radar Útil</span>
-        </div>
-        <div className="flex items-center gap-4">
-          <Link to="/" className="text-xs text-gray-300 hover:text-white underline">Ver site</Link>
-          <button onClick={onLogout} className="text-xs text-gray-400 hover:text-white underline">Sair</button>
-        </div>
-      </header>
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      <BarraSalvar onSalvar={handleSalvar} onRestaurar={handleRestaurar} salvo={salvo} />
       <div className="bg-white border-b border-gray-200 px-4 sm:px-8 flex gap-1 overflow-x-auto">
         {abas.map((a) => (
           <button key={a.id} onClick={() => setAba(a.id)}
@@ -81,7 +131,7 @@ function Painel({ onLogout }) {
           </button>
         ))}
       </div>
-      <div className={aba === 'editor' ? '' : 'px-4 sm:px-8 py-6'}>
+      <div className={`flex-1 ${aba === 'editor' ? '' : 'px-4 sm:px-8 py-6'}`}>
         {aba === 'editor' && <EditorVisual />}
         {aba === 'produtos' && <AbaProdutos />}
         {aba === 'config' && <AbaConfig />}
@@ -90,40 +140,58 @@ function Painel({ onLogout }) {
   )
 }
 
+// ── EDITOR VISUAL ─────────────────────────────────────────────────────────────
 function EditorVisual() {
   const { config, setConfig, produtos, salvarProduto, destaqueIds } = useSite()
+  // Estado local para debounce — preview só atualiza ao sair do campo (onBlur)
+  const [rascunho, setRascunho] = useState(config)
   const [pagina, setPagina] = useState('inicio')
+  const [modalProduto, setModalProduto] = useState(null)
+  const [modalBanner, setModalBanner] = useState(false)
+  const [modalCat, setModalCat] = useState(null)
   const bannerRef = useRef()
 
-  function editConfig(campo, valor) {
-    setConfig((c) => ({ ...c, [campo]: valor }))
+  // Aplica rascunho ao contexto (e localStorage) só ao confirmar
+  function aplicarConfig(novo) {
+    setRascunho(novo)
+    setConfig(novo)
   }
 
-  function editBanner(campo, valor) {
-    setConfig((c) => ({ ...c, banners: [{ ...(c.banners?.[0] || {}), [campo]: valor }] }))
+  function editBannerField(campo, valor) {
+    const novo = { ...rascunho, banners: [{ ...(rascunho.banners?.[0] || {}), [campo]: valor }] }
+    setRascunho(novo)
+  }
+  function confirmarBanner() {
+    setConfig(rascunho)
+    setModalBanner(false)
   }
 
   function editCategoria(slug, imagem) {
-    setConfig((c) => {
-      const cats = SLUGS.map((s) => {
-        const ex = c.categorias?.find((x) => x.slug === s) || { slug: s, nome: NOMES[s], imagem: '' }
-        return s === slug ? { ...ex, imagem } : ex
-      })
-      return { ...c, categorias: cats }
+    const cats = SLUGS.map((s) => {
+      const ex = rascunho.categorias?.find((x) => x.slug === s) || { slug: s, nome: NOMES[s], imagem: '' }
+      return s === slug ? { ...ex, imagem } : ex
     })
-  }
-
-  function editProduto(id, campo, valor) {
-    const p = produtos.find((x) => x.id === id)
-    if (p) salvarProduto({ ...p, [campo]: valor })
+    const novo = { ...rascunho, categorias: cats }
+    aplicarConfig(novo)
+    setModalCat(null)
   }
 
   function handleBannerFile(e) {
     const file = e.target.files[0]
     if (!file) return
-    const r = new FileReader()
-    r.onload = (ev) => editBanner('imagem', ev.target.result)
-    r.readAsDataURL(file)
+    comprimirImagem(file, (url) => {
+      const novo = { ...rascunho, banners: [{ ...(rascunho.banners?.[0] || {}), imagem: url }] }
+      aplicarConfig(novo)
+    })
+    e.target.value = ''
+  }
+
+  function abrirModalProduto(p) { setModalProduto({ ...p }) }
+
+  function salvarModalProduto(e) {
+    e.preventDefault()
+    salvarProduto({ ...modalProduto, atualizadoEm: new Date().toISOString().split('T')[0] })
+    setModalProduto(null)
   }
 
   const banner = config.banners?.[0] || {}
@@ -131,8 +199,8 @@ function EditorVisual() {
   const listaCat = pagina !== 'inicio' ? produtos.filter((p) => p.categoria === pagina && p.ativo) : []
 
   return (
-    <div className="flex flex-col lg:flex-row" style={{ height: 'calc(100vh - 105px)' }}>
-      {/* Nav lateral */}
+    <div className="flex flex-col lg:flex-row" style={{ height: 'calc(100vh - 96px)' }}>
+      {/* Nav lateral / horizontal mobile */}
       <div className="lg:w-48 bg-white border-b lg:border-b-0 lg:border-r border-gray-200 flex lg:flex-col gap-1 p-3 overflow-x-auto lg:overflow-y-auto flex-shrink-0">
         <p className="hidden lg:block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2 px-2">Páginas</p>
         {[{ id: 'inicio', label: 'Início' }, ...SLUGS.map((s) => ({ id: s, label: NOMES[s] }))].map((p) => (
@@ -141,38 +209,38 @@ function EditorVisual() {
             {p.label}
           </button>
         ))}
-        <div className="hidden lg:block mt-auto pt-4 border-t border-gray-100">
-          <p className="text-xs text-gray-400 px-2 leading-relaxed">Clique nos elementos para editar inline</p>
-        </div>
       </div>
 
       {/* Preview */}
       <div className="flex-1 overflow-y-auto bg-gray-100">
         <div className="bg-white min-h-full">
-          <Header isEditing onEdit={editConfig} />
+          <Header isEditing onEdit={(campo, valor) => aplicarConfig({ ...rascunho, [campo]: valor })} />
 
           {pagina === 'inicio' && (
             <>
-              {/* Banner clicável para trocar foto */}
+              {/* Banner — botão explícito, sem hover */}
               <section
-                className="w-full min-h-[280px] sm:min-h-[360px] flex items-end relative overflow-hidden group cursor-pointer"
+                className="w-full min-h-[260px] sm:min-h-[340px] flex items-end relative overflow-hidden"
                 style={banner.imagem
                   ? { backgroundImage: `url(${banner.imagem})`, backgroundSize: 'cover', backgroundPosition: 'center' }
                   : { background: 'linear-gradient(135deg, #18181B 0%, #EA580C 100%)' }}
-                onClick={() => bannerRef.current.click()}
               >
                 <div className="absolute inset-0 bg-black/45" />
-                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 pointer-events-none">
-                  <span className="bg-black/60 text-white text-sm font-semibold px-4 py-2 rounded-full">Clique para trocar a foto</span>
-                </div>
-                <input ref={bannerRef} type="file" accept="image/*" className="hidden" onChange={handleBannerFile} />
-                <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-8 pb-10 pt-16" onClick={(e) => e.stopPropagation()}>
-                  <p className="text-white/60 text-sm font-medium mb-1 uppercase tracking-wide">{config.subtitulo}</p>
-                  <input type="text" value={banner.titulo || config.nome} onChange={(e) => editBanner('titulo', e.target.value)}
-                    className="text-white text-3xl sm:text-4xl font-bold leading-tight bg-transparent border-b-2 border-white/30 focus:border-white outline-none w-full block" />
-                  <input type="text" value={banner.subtitulo || ''} onChange={(e) => editBanner('subtitulo', e.target.value)}
-                    placeholder="Subtítulo do banner..."
-                    className="text-white/80 text-base mt-2 bg-transparent border-b border-white/20 focus:border-white outline-none w-full max-w-lg block placeholder-white/40" />
+                <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-8 pb-8 pt-14">
+                  <p className="text-white/60 text-sm mb-1 uppercase tracking-wide">{config.subtitulo}</p>
+                  <p className="text-white text-2xl sm:text-4xl font-bold leading-tight">{banner.titulo || config.nome}</p>
+                  {banner.subtitulo && <p className="text-white/80 text-base mt-1">{banner.subtitulo}</p>}
+                  <div className="flex gap-2 mt-4 flex-wrap">
+                    <button onClick={() => setModalBanner(true)}
+                      className="bg-white text-grafite text-xs font-semibold px-4 py-2 rounded-lg">
+                      ✏️ Editar banner
+                    </button>
+                    <button onClick={() => bannerRef.current.click()}
+                      className="bg-laranja text-white text-xs font-semibold px-4 py-2 rounded-lg">
+                      Trocar foto
+                    </button>
+                    <input ref={bannerRef} type="file" accept="image/*" className="hidden" onChange={handleBannerFile} />
+                  </div>
                 </div>
               </section>
 
@@ -180,9 +248,14 @@ function EditorVisual() {
                 <h2 className="font-bold text-grafite text-xl mb-5">Explorar por categoria</h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-12">
                   {SLUGS.map((s) => (
-                    <CardCategoria key={s} slug={s} nome={NOMES[s]}
-                      total={produtos.filter((p) => p.categoria === s && p.ativo).length}
-                      isEditing onChangeImagem={editCategoria} />
+                    <div key={s} className="relative group">
+                      <CardCategoria slug={s} nome={NOMES[s]}
+                        total={produtos.filter((p) => p.categoria === s && p.ativo).length} />
+                      <button onClick={() => setModalCat(s)}
+                        className="absolute top-2 right-2 bg-white text-grafite text-xs font-semibold px-2 py-1 rounded-lg shadow z-10">
+                        Foto
+                      </button>
+                    </div>
                   ))}
                 </div>
 
@@ -191,14 +264,19 @@ function EditorVisual() {
                     <h2 className="font-bold text-grafite text-xl mb-5">Destaques da semana</h2>
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mb-12">
                       {destaques.map((p) => (
-                        <CardProduto key={p.id} produto={p} isEditing
-                          onChange={(campo, valor) => editProduto(p.id, campo, valor)} />
+                        <div key={p.id} className="relative">
+                          <CardProduto produto={p} />
+                          <button onClick={() => abrirModalProduto(p)}
+                            className="absolute top-2 left-2 bg-laranja text-white text-xs font-semibold px-2 py-1 rounded-lg shadow z-10">
+                            Editar
+                          </button>
+                        </div>
                       ))}
                     </div>
                   </>
                 )}
 
-                <BlocoRedes isEditing onEdit={editConfig} />
+                <BlocoRedes isEditing onEdit={(campo, valor) => aplicarConfig({ ...rascunho, [campo]: valor })} />
               </div>
             </>
           )}
@@ -217,23 +295,73 @@ function EditorVisual() {
                   : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mb-12">
                       {listaCat.map((p) => (
-                        <CardProduto key={p.id} produto={p} isEditing
-                          onChange={(campo, valor) => editProduto(p.id, campo, valor)} />
+                        <div key={p.id} className="relative">
+                          <CardProduto produto={p} />
+                          <button onClick={() => abrirModalProduto(p)}
+                            className="absolute top-2 left-2 bg-laranja text-white text-xs font-semibold px-2 py-1 rounded-lg shadow z-10">
+                            Editar
+                          </button>
+                        </div>
                       ))}
                     </div>
                   )}
-                <BlocoRedes isEditing onEdit={editConfig} />
+                <BlocoRedes isEditing onEdit={(campo, valor) => aplicarConfig({ ...rascunho, [campo]: valor })} />
               </div>
             </>
           )}
-
           <Rodape isEditing />
         </div>
       </div>
+
+      {/* Modal editar banner */}
+      {modalBanner && (
+        <Modal titulo="Editar banner" onClose={() => setModalBanner(false)}>
+          <Campo label="Título" value={rascunho.banners?.[0]?.titulo || ''}
+            onChange={(v) => editBannerField('titulo', v)} />
+          <Campo label="Subtítulo" value={rascunho.banners?.[0]?.subtitulo || ''}
+            onChange={(v) => editBannerField('subtitulo', v)} />
+          <button onClick={confirmarBanner} className="btn-laranja mt-2">Aplicar</button>
+        </Modal>
+      )}
+
+      {/* Modal trocar foto de categoria */}
+      {modalCat && (
+        <Modal titulo={`Foto — ${NOMES[modalCat]}`} onClose={() => setModalCat(null)}>
+          <CampoImagem label="Foto de fundo"
+            value={rascunho.categorias?.find((c) => c.slug === modalCat)?.imagem || ''}
+            onChange={(v) => editCategoria(modalCat, v)} preview />
+        </Modal>
+      )}
+
+      {/* Modal editar produto */}
+      {modalProduto && (
+        <Modal titulo="Editar produto" onClose={() => setModalProduto(null)}>
+          <form onSubmit={salvarModalProduto} className="flex flex-col gap-3">
+            <Campo label="Nome" value={modalProduto.nome}
+              onChange={(v) => setModalProduto((m) => ({ ...m, nome: v }))} required />
+            <Campo label="Resumo" value={modalProduto.resumo}
+              onChange={(v) => setModalProduto((m) => ({ ...m, resumo: v }))} required />
+            <CampoImagem label="Foto"
+              value={modalProduto.imagem}
+              onChange={(v) => setModalProduto((m) => ({ ...m, imagem: v }))} preview />
+            <Campo label="Link Shopee" value={modalProduto.linkShopee}
+              onChange={(v) => setModalProduto((m) => ({ ...m, linkShopee: v }))}
+              placeholder="https://shope.ee/..." />
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input type="checkbox" checked={modalProduto.ativo}
+                onChange={(e) => setModalProduto((m) => ({ ...m, ativo: e.target.checked }))}
+                className="w-4 h-4 accent-laranja" />
+              Produto ativo
+            </label>
+            <button type="submit" className="btn-laranja mt-1">Salvar produto</button>
+          </form>
+        </Modal>
+      )}
     </div>
   )
 }
 
+// ── ABA PRODUTOS ──────────────────────────────────────────────────────────────
 const VAZIO = { id: null, nome: '', categoria: 'beleza', resumo: '', imagem: '', linkShopee: '', ativo: true, atualizadoEm: new Date().toISOString().split('T')[0] }
 
 function AbaProdutos() {
@@ -311,44 +439,39 @@ function AbaProdutos() {
       </div>
 
       {modal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="font-bold text-grafite">{modal.id ? 'Editar produto' : 'Novo produto'}</h2>
-              <button onClick={() => setModal(null)} className="text-gray-400 hover:text-grafite text-2xl leading-none">×</button>
+        <Modal titulo={modal.id ? 'Editar produto' : 'Novo produto'} onClose={() => setModal(null)}>
+          <form onSubmit={handleSalvar} className="flex flex-col gap-3">
+            <Campo label="Nome" value={modal.nome} onChange={(v) => setModal((m) => ({ ...m, nome: v }))} required />
+            <div>
+              <label className="text-xs font-medium text-gray-600 mb-1 block">Categoria</label>
+              <select value={modal.categoria} onChange={(e) => setModal((m) => ({ ...m, categoria: e.target.value }))}
+                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-laranja">
+                {SLUGS.map((c) => <option key={c} value={c}>{NOMES[c]}</option>)}
+              </select>
             </div>
-            <form onSubmit={handleSalvar} className="p-4 flex flex-col gap-3">
-              <Campo label="Nome" value={modal.nome} onChange={(v) => setModal((m) => ({ ...m, nome: v }))} required />
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Categoria</label>
-                <select value={modal.categoria} onChange={(e) => setModal((m) => ({ ...m, categoria: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-laranja">
-                  {SLUGS.map((c) => <option key={c} value={c}>{NOMES[c]}</option>)}
-                </select>
-              </div>
-              <Campo label="Resumo" value={modal.resumo} onChange={(v) => setModal((m) => ({ ...m, resumo: v }))} required />
-              <CampoImagem label="Foto do produto" value={modal.imagem} onChange={(v) => setModal((m) => ({ ...m, imagem: v }))} />
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">
-                  Link Shopee <span className="text-laranja font-normal">← troque aqui quando expirar</span>
-                </label>
-                <input type="url" value={modal.linkShopee} onChange={(e) => setModal((m) => ({ ...m, linkShopee: e.target.value }))}
-                  placeholder="https://shope.ee/..." required
-                  className="w-full border border-laranja/40 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-laranja" />
-              </div>
-              <label className="flex items-center gap-2 text-sm cursor-pointer">
-                <input type="checkbox" checked={modal.ativo} onChange={(e) => setModal((m) => ({ ...m, ativo: e.target.checked }))} className="w-4 h-4 accent-laranja" />
-                Produto ativo
+            <Campo label="Resumo" value={modal.resumo} onChange={(v) => setModal((m) => ({ ...m, resumo: v }))} required />
+            <CampoImagem label="Foto do produto" value={modal.imagem} onChange={(v) => setModal((m) => ({ ...m, imagem: v }))} preview />
+            <div>
+              <label className="text-xs font-medium text-gray-600 mb-1 block">
+                Link Shopee <span className="text-laranja font-normal">← troque aqui quando expirar</span>
               </label>
-              <button type="submit" className="btn-laranja mt-2">Salvar produto</button>
-            </form>
-          </div>
-        </div>
+              <input type="url" value={modal.linkShopee} onChange={(e) => setModal((m) => ({ ...m, linkShopee: e.target.value }))}
+                placeholder="https://shope.ee/..." required
+                className="w-full border border-laranja/40 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-laranja" />
+            </div>
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input type="checkbox" checked={modal.ativo} onChange={(e) => setModal((m) => ({ ...m, ativo: e.target.checked }))} className="w-4 h-4 accent-laranja" />
+              Produto ativo
+            </label>
+            <button type="submit" className="btn-laranja mt-2">Salvar produto</button>
+          </form>
+        </Modal>
       )}
     </>
   )
 }
 
+// ── ABA CONFIGURAÇÕES ─────────────────────────────────────────────────────────
 function AbaConfig() {
   const { config, setConfig } = useSite()
   const [local, setLocal] = useState(config)
@@ -358,7 +481,6 @@ function AbaConfig() {
   function atualizarBanner(campo, valor) {
     setLocal((c) => ({ ...c, banners: [{ ...(c.banners?.[0] || {}), [campo]: valor }] }))
   }
-
   function salvar() {
     setConfig(local)
     setSalvo(true)
@@ -369,7 +491,7 @@ function AbaConfig() {
     <div className="max-w-2xl flex flex-col gap-5">
       <div>
         <h2 className="font-bold text-grafite text-lg mb-1">Configurações do site</h2>
-        <p className="text-sm text-gray-500 mb-2">Alterações salvas aqui refletem no site imediatamente.</p>
+        <p className="text-sm text-gray-500 mb-2">Clique em "Aplicar" para ver as mudanças no preview.</p>
       </div>
       <CampoImagem label="Logo do site" value={local.logo || ''} onChange={(v) => atualizar('logo', v)} preview />
       <Campo label="Nome do site" value={local.nome} onChange={(v) => atualizar('nome', v)} required />
@@ -387,48 +509,21 @@ function AbaConfig() {
         <Campo label="Título" value={local.banners?.[0]?.titulo || ''} onChange={(v) => atualizarBanner('titulo', v)} />
         <Campo label="Subtítulo" value={local.banners?.[0]?.subtitulo || ''} onChange={(v) => atualizarBanner('subtitulo', v)} />
       </div>
-      <button onClick={salvar} className="btn-laranja w-fit">{salvo ? '✓ Salvo!' : 'Salvar configurações'}</button>
+      <button onClick={salvar} className="btn-laranja w-fit">{salvo ? '✓ Aplicado!' : 'Aplicar configurações'}</button>
     </div>
   )
 }
 
-function Campo({ label, value, onChange, required, placeholder }) {
+// ── MODAL REUTILIZÁVEL ────────────────────────────────────────────────────────
+function Modal({ titulo, onClose, children }) {
   return (
-    <div>
-      <label className="text-xs font-medium text-gray-600 mb-1 block">{label}</label>
-      <input type="text" value={value} onChange={(e) => onChange(e.target.value)} required={required} placeholder={placeholder}
-        className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-laranja" />
-    </div>
-  )
-}
-
-function CampoImagem({ label, value, onChange, preview }) {
-  const ref = useRef()
-  function handleFile(e) {
-    const file = e.target.files[0]
-    if (!file) return
-    const r = new FileReader()
-    r.onload = (ev) => onChange(ev.target.result)
-    r.readAsDataURL(file)
-  }
-  return (
-    <div>
-      <label className="text-xs font-medium text-gray-600 mb-1 block">{label}</label>
-      <div className="flex gap-2 items-start">
-        <div className="flex-1 flex flex-col gap-2">
-          <input type="text" value={value} onChange={(e) => onChange(e.target.value)}
-            placeholder="Cole uma URL ou faça upload"
-            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-laranja" />
-          <button type="button" onClick={() => ref.current.click()}
-            className="text-xs bg-gray-100 hover:bg-gray-200 text-grafite px-3 py-2 rounded-lg font-medium w-fit">
-            Fazer upload de foto
-          </button>
-          <input ref={ref} type="file" accept="image/*" onChange={handleFile} className="hidden" />
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
+      <div className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div className="p-4 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white">
+          <h2 className="font-bold text-grafite">{titulo}</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-grafite text-2xl leading-none w-8 h-8 flex items-center justify-center">×</button>
         </div>
-        {preview && value && (
-          <img src={value} alt="preview" className="w-20 h-20 object-cover rounded-xl border border-gray-200 flex-shrink-0"
-            onError={(e) => { e.target.style.display = 'none' }} />
-        )}
+        <div className="p-4 flex flex-col gap-3">{children}</div>
       </div>
     </div>
   )
