@@ -39,6 +39,6 @@ export async function salvarConfig(cfg) {
   const { error } = await supabase
     .from('site_config')
     .upsert({ id: 1, dados: cfg })
-  if (error) throw new Error(error.message)
+  if (error) { console.error('Supabase salvarConfig erro:', error); throw new Error(error.message) }
   return cfg
 }

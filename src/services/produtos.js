@@ -27,14 +27,14 @@ export async function getProdutos() {
 export async function salvarProduto(produto) {
   if (!supabase) { /* salva só local — contexto já faz isso */ return produto }
   const { data, error } = await supabase.from('produtos').upsert(produto).select().single()
-  if (error) throw new Error(error.message)
+  if (error) { console.error('Supabase salvarProduto erro:', error); throw new Error(error.message) }
   return data
 }
 
 export async function toggleAtivo(id, ativo) {
   if (!supabase) return { id, ativo }
   const { error } = await supabase.from('produtos').update({ ativo }).eq('id', id)
-  if (error) throw new Error(error.message)
+  if (error) { console.error('Supabase toggleAtivo erro:', error); throw new Error(error.message) }
   return { id, ativo }
 }
 
