@@ -96,7 +96,7 @@ function BarraSalvar({ onSalvar, onRestaurar, salvo }) {
 }
 
 function Painel({ onLogout }) {
-  const { setConfig, setProdutos } = useSite()
+  const { setConfig, setProdutos, erroSync, supabaseAtivo } = useSite()
   const [aba, setAba] = useState('editor')
   const [salvo, setSalvo] = useState(false)
 
@@ -124,6 +124,23 @@ function Painel({ onLogout }) {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <BarraSalvar onSalvar={handleSalvar} onRestaurar={handleRestaurar} salvo={salvo} />
+
+      {/* Banner de status de sincronização */}
+      {erroSync && (
+        <div className="bg-red-50 border-b border-red-200 px-4 py-2 flex items-center gap-2">
+          <span className="text-red-500 text-xs">⚠️ {erroSync}</span>
+        </div>
+      )}
+      {!erroSync && supabaseAtivo && (
+        <div className="bg-green-50 border-b border-green-200 px-4 py-2">
+          <span className="text-green-700 text-xs">✓ Conectado ao Supabase — alterações sincronizam entre todos os dispositivos.</span>
+        </div>
+      )}
+      {!erroSync && !supabaseAtivo && (
+        <div className="bg-yellow-50 border-b border-yellow-200 px-4 py-2">
+          <span className="text-yellow-700 text-xs">⚠️ Supabase não configurado — dados salvos apenas neste navegador. Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY para sincronizar.</span>
+        </div>
+      )}
       <div className="bg-white border-b border-gray-200 px-4 sm:px-8 flex gap-1 overflow-x-auto">
         {abas.map((a) => (
           <button key={a.id} onClick={() => setAba(a.id)}
