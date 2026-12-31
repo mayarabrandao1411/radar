@@ -27,7 +27,7 @@ export default function Inicio() {
   function handleBusca(e) {
     e.preventDefault()
     const cat = categoriasAtivas.find((c) => c.nome.toLowerCase().includes(busca.toLowerCase()))
-    if (cat) navigate(`/${cat.slug}`)
+    if (cat) navigate(`/categoria/${cat.slug}`)
   }
 
   const banner = config.banners?.[0]

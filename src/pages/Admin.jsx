@@ -517,8 +517,8 @@ function AbaCategorias() {
         <Modal titulo={modal.idx === -1 ? 'Nova categoria' : 'Editar categoria'} onClose={() => setModal(null)}>
           <form onSubmit={salvarModal} className="flex flex-col gap-3">
             <Campo label="Nome" value={modal.nome} onChange={(v) => setModal((m) => ({ ...m, nome: v }))} required />
-            <Campo label="Slug (URL)" value={modal.slug} onChange={(v) => setModal((m) => ({ ...m, slug: v.toLowerCase().replace(/\s+/g, '-') }))} required
-              placeholder="ex: beleza" />
+            <Campo label="Slug (URL)" value={modal.slug} onChange={(v) => setModal((m) => ({ ...m, slug: v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') }))} required
+              placeholder="ex: utensilios" />
             <CampoImagem label="Foto de fundo" value={modal.imagem || ''} onChange={(v) => setModal((m) => ({ ...m, imagem: v }))} preview />
             <label className="flex items-center gap-2 text-sm cursor-pointer">
               <input type="checkbox" checked={modal.ativo} onChange={(e) => setModal((m) => ({ ...m, ativo: e.target.checked }))} className="w-4 h-4 accent-laranja" />

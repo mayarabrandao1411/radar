@@ -53,7 +53,7 @@ export default function CardCategoria({ slug, nome, total, isEditing, onChangeIm
   }
 
   return (
-    <Link to={`/${slug}`} className={cls} style={style}>
+    <Link to={`/categoria/${slug}`} className={cls} style={style}>
       {inner}
     </Link>
   )
