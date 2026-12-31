@@ -6,18 +6,13 @@ import BlocoRedes from '../components/BlocoRedes'
 import Rodape from '../components/Rodape'
 import { useSite } from '../context/SiteContext'
 
-const nomes = {
-  beleza: 'Beleza',
-  autocuidado: 'Autocuidado',
-  treino: 'Treino',
-  comida: 'Comida',
-  roupas: 'Roupas',
-}
-
 export default function Categoria({ slug }) {
   const [busca, setBusca] = useState('')
   const [filtro, setFiltro] = useState('ativos')
-  const { produtos } = useSite()
+  const { produtos, config } = useSite()
+
+  const catConfig = config.categorias?.find((c) => c.slug === slug)
+  const nomeCategoria = catConfig?.nome || slug.charAt(0).toUpperCase() + slug.slice(1)
 
   const lista = produtos
     .filter((p) => p.categoria === slug)
@@ -25,7 +20,7 @@ export default function Categoria({ slug }) {
     .filter((p) =>
       busca.trim() === '' ||
       p.nome.toLowerCase().includes(busca.toLowerCase()) ||
-      p.resumo.toLowerCase().includes(busca.toLowerCase())
+      p.resumo?.toLowerCase().includes(busca.toLowerCase())
     )
 
   return (
@@ -35,19 +30,15 @@ export default function Categoria({ slug }) {
       <div className="w-full bg-grafite">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 py-10">
           <Link to="/" className="text-white/50 text-sm hover:text-white transition-colors">← Início</Link>
-          <h1 className="text-white text-3xl sm:text-4xl font-bold mt-2">{nomes[slug]}</h1>
+          <h1 className="text-white text-3xl sm:text-4xl font-bold mt-2">{nomeCategoria}</h1>
         </div>
       </div>
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-10">
         <div className="flex flex-col sm:flex-row gap-3 mb-8">
-          <input
-            type="search"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder={`Buscar em ${nomes[slug]}...`}
-            className="flex-1 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-laranja"
-          />
+          <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)}
+            placeholder={`Buscar em ${nomeCategoria}...`}
+            className="flex-1 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-laranja" />
           <div className="flex gap-2">
             {['todos', 'ativos', 'pausados'].map((f) => (
               <button key={f} onClick={() => setFiltro(f)}

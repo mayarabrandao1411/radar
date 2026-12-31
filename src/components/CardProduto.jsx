@@ -1,88 +1,130 @@
-import { useRef } from 'react'
+import { useState } from 'react'
 
-export default function CardProduto({ produto, isEditing, onChange }) {
-  const fileRef = useRef()
+function getEmbedUrl(url) {
+  if (!url) return null
+  // YouTube
+  const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&?/]+)/)
+  if (yt) return `https://www.youtube.com/embed/${yt[1]}`
+  // TikTok — não tem embed simples, retorna link direto
+  return null
+}
 
-  function handleImagem(e) {
-    const file = e.target.files[0]
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = (ev) => onChange('imagem', ev.target.result)
-    reader.readAsDataURL(file)
-  }
-
-  if (isEditing) {
-    return (
-      <div className="card flex flex-col ring-2 ring-laranja/40 relative">
-        <div className="relative group cursor-pointer" onClick={() => fileRef.current.click()}>
-          <img
-            src={produto.imagem}
-            alt={produto.nome}
-            className="w-full h-44 object-cover"
-            onError={(e) => { e.target.src = 'https://placehold.co/400x300/f97316/ffffff?text=Foto' }}
-          />
-          <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-            <span className="text-white text-xs font-semibold bg-black/60 px-3 py-1 rounded-full">Trocar foto</span>
-          </div>
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImagem} />
-        </div>
-        <div className="p-3 flex flex-col flex-1 gap-2">
-          <input
-            type="text"
-            value={produto.nome}
-            onChange={(e) => onChange('nome', e.target.value)}
-            className="font-semibold text-grafite text-sm bg-yellow-50 border border-yellow-300 rounded px-1 outline-none focus:border-laranja"
-          />
-          <input
-            type="text"
-            value={produto.resumo}
-            onChange={(e) => onChange('resumo', e.target.value)}
-            className="text-xs text-gray-500 bg-yellow-50 border border-yellow-300 rounded px-1 outline-none focus:border-laranja"
-          />
-          <input
-            type="url"
-            value={produto.linkShopee}
-            onChange={(e) => onChange('linkShopee', e.target.value)}
-            placeholder="Link Shopee"
-            className="text-xs text-laranja bg-yellow-50 border border-yellow-300 rounded px-1 outline-none focus:border-laranja"
-          />
-          <label className="flex items-center gap-1 text-xs text-gray-500 cursor-pointer">
-            <input type="checkbox" checked={produto.ativo} onChange={(e) => onChange('ativo', e.target.checked)} className="accent-laranja" />
-            Ativo
-          </label>
-        </div>
-        <span className="absolute top-2 left-2 text-xs bg-laranja text-white px-2 py-0.5 rounded-full font-semibold">editando</span>
-      </div>
-    )
-  }
+function ModalDetalhes({ produto, onClose }) {
+  const fotos = [produto.imagem, ...(produto.fotos || [])].filter(Boolean)
+  const videos = (produto.videos || []).filter(Boolean)
+  const [fotoIdx, setFotoIdx] = useState(0)
 
   return (
-    <div className="card flex flex-col">
-      <div className="relative">
-        <img
-          src={produto.imagem}
-          alt={produto.nome}
-          className="w-full h-44 object-cover"
-          onError={(e) => { e.target.src = 'https://placehold.co/400x300/f97316/ffffff?text=Achadinho' }}
-        />
-        <span className={`absolute top-2 right-2 text-xs font-semibold px-2 py-0.5 rounded-full ${produto.ativo ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-          {produto.ativo ? 'Ativo' : 'Pausado'}
-        </span>
-      </div>
-      <div className="p-3 flex flex-col flex-1 gap-2">
-        <p className="font-semibold text-grafite text-sm leading-snug">{produto.nome}</p>
-        <p className="text-xs text-gray-500 flex-1">{produto.resumo}</p>
-        {produto.ativo ? (
-          <a href={produto.linkShopee} target="_blank" rel="noopener noreferrer"
-            className="btn-laranja text-center text-sm w-full block">
-            Ver na Shopee 🛍️
-          </a>
-        ) : (
-          <button disabled className="bg-gray-100 text-gray-400 font-semibold py-3 px-6 rounded-xl text-sm w-full cursor-not-allowed">
-            Link indisponível
-          </button>
+    <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4"
+      onClick={onClose}>
+      <div className="bg-white rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}>
+        <div className="sticky top-0 bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between z-10">
+          <h2 className="font-bold text-grafite text-base leading-snug pr-4">{produto.nome}</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-grafite text-2xl leading-none w-8 h-8 flex items-center justify-center flex-shrink-0">×</button>
+        </div>
+
+        {/* Galeria de fotos */}
+        {fotos.length > 0 && (
+          <div>
+            <img src={fotos[fotoIdx]} alt={produto.nome}
+              className="w-full h-56 sm:h-72 object-cover"
+              onError={(e) => { e.target.src = 'https://placehold.co/600x400/f97316/ffffff?text=Foto' }} />
+            {fotos.length > 1 && (
+              <div className="flex gap-2 p-3 overflow-x-auto">
+                {fotos.map((f, i) => (
+                  <button key={i} onClick={() => setFotoIdx(i)}
+                    className={`flex-shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 transition-colors ${i === fotoIdx ? 'border-laranja' : 'border-transparent'}`}>
+                    <img src={f} alt="" className="w-full h-full object-cover"
+                      onError={(e) => { e.target.src = 'https://placehold.co/56x56/f97316/ffffff?text=?' }} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         )}
+
+        <div className="p-4 flex flex-col gap-4">
+          <p className="text-sm text-gray-500">{produto.resumo}</p>
+
+          {produto.descricao && (
+            <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{produto.descricao}</p>
+          )}
+
+          {/* Vídeos */}
+          {videos.length > 0 && (
+            <div className="flex flex-col gap-3">
+              {videos.map((v, i) => {
+                const embed = getEmbedUrl(v)
+                return embed ? (
+                  <div key={i} className="aspect-video rounded-xl overflow-hidden bg-black">
+                    <iframe src={embed} className="w-full h-full" allowFullScreen
+                      title={`Video ${i + 1}`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
+                  </div>
+                ) : (
+                  <a key={i} href={v} target="_blank" rel="noopener noreferrer"
+                    className="text-sm text-laranja underline break-all">
+                    Ver vídeo {i + 1} →
+                  </a>
+                )
+              })}
+            </div>
+          )}
+
+          {produto.ativo && produto.linkShopee && (
+            <a href={produto.linkShopee} target="_blank" rel="noopener noreferrer"
+              className="btn-laranja text-center text-sm w-full block">
+              Ver na Shopee 🛍️
+            </a>
+          )}
+        </div>
       </div>
     </div>
+  )
+}
+
+export default function CardProduto({ produto, onEdit }) {
+  const [modalAberto, setModalAberto] = useState(false)
+
+  return (
+    <>
+      <div className="card flex flex-col cursor-pointer group" onClick={() => setModalAberto(true)}>
+        <div className="relative overflow-hidden">
+          <img src={produto.imagem} alt={produto.nome}
+            className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-300"
+            onError={(e) => { e.target.src = 'https://placehold.co/400x300/f97316/ffffff?text=Achadinho' }} />
+          {!produto.ativo && (
+            <span className="absolute top-2 right-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">
+              Pausado
+            </span>
+          )}
+        </div>
+        <div className="p-3 flex flex-col flex-1 gap-2">
+          <p className="font-semibold text-grafite text-sm leading-snug">{produto.nome}</p>
+          <p className="text-xs text-gray-500 flex-1 line-clamp-2">{produto.resumo}</p>
+          <div className="flex gap-2">
+            {produto.ativo && produto.linkShopee ? (
+              <a href={produto.linkShopee} target="_blank" rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="btn-laranja text-center text-sm flex-1 block">
+                Ver na Shopee 🛍️
+              </a>
+            ) : (
+              <button disabled className="bg-gray-100 text-gray-400 font-semibold py-3 px-6 rounded-xl text-sm flex-1 cursor-not-allowed">
+                Link indisponível
+              </button>
+            )}
+            {onEdit && (
+              <button onClick={(e) => { e.stopPropagation(); onEdit() }}
+                className="bg-laranja text-white text-xs font-semibold px-3 py-2 rounded-xl flex-shrink-0">
+                Editar
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {modalAberto && <ModalDetalhes produto={produto} onClose={() => setModalAberto(false)} />}
+    </>
   )
 }

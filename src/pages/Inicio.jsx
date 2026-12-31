@@ -7,18 +7,10 @@ import BlocoRedes from '../components/BlocoRedes'
 import Rodape from '../components/Rodape'
 import { useSite } from '../context/SiteContext'
 
-const categorias = [
-  { slug: 'beleza', nome: 'Beleza' },
-  { slug: 'autocuidado', nome: 'Autocuidado' },
-  { slug: 'treino', nome: 'Treino' },
-  { slug: 'comida', nome: 'Comida' },
-  { slug: 'roupas', nome: 'Roupas' },
-]
-
 export default function Inicio() {
   const [busca, setBusca] = useState('')
   const navigate = useNavigate()
-  const { config, produtos, destaqueIds } = useSite()
+  const { config, produtos, destaqueIds, categoriasAtivas } = useSite()
 
   const destaques = destaqueIds
     .map((id) => produtos.find((p) => p.id === id && p.ativo))
@@ -28,13 +20,13 @@ export default function Inicio() {
     ? produtos.filter((p) =>
         p.ativo &&
         (p.nome.toLowerCase().includes(busca.toLowerCase()) ||
-          p.resumo.toLowerCase().includes(busca.toLowerCase()))
+          p.resumo?.toLowerCase().includes(busca.toLowerCase()))
       )
     : []
 
   function handleBusca(e) {
     e.preventDefault()
-    const cat = categorias.find((c) => c.nome.toLowerCase().includes(busca.toLowerCase()))
+    const cat = categoriasAtivas.find((c) => c.nome.toLowerCase().includes(busca.toLowerCase()))
     if (cat) navigate(`/${cat.slug}`)
   }
 
@@ -44,7 +36,6 @@ export default function Inicio() {
     <div className="min-h-screen flex flex-col bg-white">
       <Header />
 
-      {/* Banner hero */}
       <section
         className="w-full min-h-[280px] sm:min-h-[360px] flex items-end relative overflow-hidden"
         style={
@@ -63,20 +54,15 @@ export default function Inicio() {
             <p className="text-white/80 text-base mt-2 max-w-lg">{banner.subtitulo}</p>
           )}
           <form onSubmit={handleBusca} className="flex gap-2 mt-6 max-w-lg">
-            <input
-              type="search"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
+            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar achadinho..."
-              className="flex-1 bg-white/95 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-laranja"
-            />
+              className="flex-1 bg-white/95 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-laranja" />
             <button type="submit" className="btn-laranja px-6">Buscar</button>
           </form>
         </div>
       </section>
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-10">
-
         {resultadosBusca.length > 0 && (
           <section className="mb-12">
             <h2 className="font-bold text-grafite text-xl mb-5">Resultados para "{busca}"</h2>
@@ -88,19 +74,17 @@ export default function Inicio() {
 
         {busca.trim() === '' && (
           <>
-            <section className="mb-12">
-              <h2 className="font-bold text-grafite text-xl mb-5">Explorar por categoria</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-                {categorias.map((cat) => (
-                  <CardCategoria
-                    key={cat.slug}
-                    slug={cat.slug}
-                    nome={cat.nome}
-                    total={produtos.filter((p) => p.categoria === cat.slug && p.ativo).length}
-                  />
-                ))}
-              </div>
-            </section>
+            {categoriasAtivas.length > 0 && (
+              <section className="mb-12">
+                <h2 className="font-bold text-grafite text-xl mb-5">Explorar por categoria</h2>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                  {categoriasAtivas.map((cat) => (
+                    <CardCategoria key={cat.slug} slug={cat.slug} nome={cat.nome}
+                      total={produtos.filter((p) => p.categoria === cat.slug && p.ativo).length} />
+                  ))}
+                </div>
+              </section>
+            )}
 
             {destaques.length > 0 && (
               <section className="mb-12">

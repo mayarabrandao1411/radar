@@ -1,6 +1,5 @@
-import { useRef, useCallback, useEffect, useState } from 'react'
+import { useRef, useEffect, useState } from 'react'
 
-// Comprime imagem para max 800px e qualidade 0.7 antes de salvar
 export function comprimirImagem(file, callback) {
   const reader = new FileReader()
   reader.onload = (ev) => {
@@ -13,8 +12,7 @@ export function comprimirImagem(file, callback) {
         else { width = Math.round((width * MAX) / height); height = MAX }
       }
       const canvas = document.createElement('canvas')
-      canvas.width = width
-      canvas.height = height
+      canvas.width = width; canvas.height = height
       canvas.getContext('2d').drawImage(img, 0, 0, width, height)
       callback(canvas.toDataURL('image/jpeg', 0.7))
     }
@@ -23,7 +21,6 @@ export function comprimirImagem(file, callback) {
   reader.readAsDataURL(file)
 }
 
-// Hook de debounce: retorna valor atrasado
 export function useDebounce(value, delay = 400) {
   const [debounced, setDebounced] = useState(value)
   useEffect(() => {
@@ -33,19 +30,23 @@ export function useDebounce(value, delay = 400) {
   return debounced
 }
 
-// Campo de texto com label
-export function Campo({ label, value, onChange, required, placeholder, type = 'text' }) {
+export function Campo({ label, value, onChange, required, placeholder, type = 'text', multiline }) {
   return (
     <div>
-      <label className="text-xs font-medium text-gray-600 mb-1 block">{label}</label>
-      <input type={type} value={value} onChange={(e) => onChange(e.target.value)}
-        required={required} placeholder={placeholder}
-        className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-laranja" />
+      {label && <label className="text-xs font-medium text-gray-600 mb-1 block">{label}</label>}
+      {multiline ? (
+        <textarea value={value} onChange={(e) => onChange(e.target.value)}
+          required={required} placeholder={placeholder} rows={3}
+          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-laranja resize-none" />
+      ) : (
+        <input type={type} value={value} onChange={(e) => onChange(e.target.value)}
+          required={required} placeholder={placeholder}
+          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-laranja" />
+      )}
     </div>
   )
 }
 
-// Campo de imagem: URL ou upload com compressão, botão Remover
 export function CampoImagem({ label, value, onChange, preview }) {
   const ref = useRef()
   function handleFile(e) {
@@ -70,7 +71,7 @@ export function CampoImagem({ label, value, onChange, preview }) {
             {value && (
               <button type="button" onClick={() => onChange('')}
                 className="text-xs bg-red-50 hover:bg-red-100 text-red-500 px-3 py-2 rounded-lg font-medium">
-                Remover foto
+                Remover
               </button>
             )}
           </div>
@@ -80,6 +81,43 @@ export function CampoImagem({ label, value, onChange, preview }) {
           <img src={value} alt="preview" className="w-20 h-20 object-cover rounded-xl border border-gray-200 flex-shrink-0"
             onError={(e) => { e.target.style.display = 'none' }} />
         )}
+      </div>
+    </div>
+  )
+}
+
+// Lista de URLs (fotos extras ou vídeos)
+export function CampoLista({ label, values = [], onChange, placeholder }) {
+  function atualizar(i, val) {
+    const novo = [...values]; novo[i] = val; onChange(novo)
+  }
+  function adicionar() { onChange([...values, '']) }
+  function remover(i) { onChange(values.filter((_, idx) => idx !== i)) }
+  function mover(i, dir) {
+    const novo = [...values]
+    const j = i + dir
+    if (j < 0 || j >= novo.length) return
+    ;[novo[i], novo[j]] = [novo[j], novo[i]]
+    onChange(novo)
+  }
+  return (
+    <div>
+      {label && <label className="text-xs font-medium text-gray-600 mb-1 block">{label}</label>}
+      <div className="flex flex-col gap-2">
+        {values.map((v, i) => (
+          <div key={i} className="flex gap-1 items-center">
+            <input type="text" value={v} onChange={(e) => atualizar(i, e.target.value)}
+              placeholder={placeholder}
+              className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-laranja" />
+            <button type="button" onClick={() => mover(i, -1)} className="text-gray-400 hover:text-grafite px-1 text-lg">↑</button>
+            <button type="button" onClick={() => mover(i, 1)} className="text-gray-400 hover:text-grafite px-1 text-lg">↓</button>
+            <button type="button" onClick={() => remover(i)} className="text-red-400 hover:text-red-600 px-1 text-lg">×</button>
+          </div>
+        ))}
+        <button type="button" onClick={adicionar}
+          className="text-xs text-laranja hover:text-laranja-escuro font-medium text-left">
+          + Adicionar
+        </button>
       </div>
     </div>
   )
