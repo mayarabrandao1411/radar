@@ -27,16 +27,18 @@ function ModalDetalhes({ produto, onClose }) {
         {/* Galeria de fotos */}
         {fotos.length > 0 && (
           <div>
-            <img src={fotos[fotoIdx]} alt={produto.nome}
-              className="w-full h-56 sm:h-72 object-cover"
-              onError={(e) => { e.target.src = 'https://placehold.co/600x400/f97316/ffffff?text=Foto' }} />
+            <div className="bg-gray-50 flex items-center justify-center">
+              <img src={fotos[fotoIdx]} alt={produto.nome}
+                className="w-full h-auto max-h-[80vh] object-contain mx-auto"
+                onError={(e) => { e.target.src = 'https://placehold.co/600x400/f5f5f5/cccccc?text=Foto' }} />
+            </div>
             {fotos.length > 1 && (
               <div className="flex gap-2 p-3 overflow-x-auto">
                 {fotos.map((f, i) => (
                   <button key={i} onClick={() => setFotoIdx(i)}
                     className={`flex-shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 transition-colors ${i === fotoIdx ? 'border-laranja' : 'border-transparent'}`}>
-                    <img src={f} alt="" className="w-full h-full object-cover"
-                      onError={(e) => { e.target.src = 'https://placehold.co/56x56/f97316/ffffff?text=?' }} />
+                    <img src={f} alt="" className="w-full h-full object-contain bg-gray-50"
+                      onError={(e) => { e.target.src = 'https://placehold.co/56x56/f5f5f5/cccccc?text=?' }} />
                   </button>
                 ))}
               </div>
