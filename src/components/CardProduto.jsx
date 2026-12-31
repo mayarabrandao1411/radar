@@ -88,21 +88,21 @@ export default function CardProduto({ produto, onEdit }) {
 
   return (
     <>
-      <div className="card flex flex-col cursor-pointer group" onClick={() => setModalAberto(true)}>
-        <div className="relative overflow-hidden">
+      <div className="card flex flex-col cursor-pointer group break-inside-avoid mb-4" onClick={() => setModalAberto(true)}>
+        <div className="relative bg-gray-50">
           <img src={produto.imagem} alt={produto.nome}
-            className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-300"
-            onError={(e) => { e.target.src = 'https://placehold.co/400x300/f97316/ffffff?text=Achadinho' }} />
+            className="w-full h-auto max-h-80 object-contain group-hover:scale-[1.02] transition-transform duration-300"
+            onError={(e) => { e.target.src = 'https://placehold.co/400x400/f5f5f5/cccccc?text=Foto' }} />
           {!produto.ativo && (
             <span className="absolute top-2 right-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">
               Pausado
             </span>
           )}
         </div>
-        <div className="p-3 flex flex-col flex-1 gap-2">
+        <div className="p-3 flex flex-col gap-2">
           <p className="font-semibold text-grafite text-sm leading-snug">{produto.nome}</p>
-          <p className="text-xs text-gray-500 flex-1 line-clamp-2">{produto.resumo}</p>
-          <div className="flex gap-2">
+          <p className="text-xs text-gray-500 line-clamp-2">{produto.resumo}</p>
+          <div className="flex gap-2 mt-1">
             {produto.ativo && produto.linkShopee ? (
               <a href={produto.linkShopee} target="_blank" rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}

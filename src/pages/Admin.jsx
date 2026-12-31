@@ -269,7 +269,7 @@ function EditorVisual({ onSalvar, salvo }) {
                 {listaCat.length === 0
                   ? <p className="text-gray-400 py-16 text-sm">Nenhum produto ativo nesta categoria.</p>
                   : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mb-12">
+                    <div className="grid-masonry mb-12">
                       {listaCat.map((p) => (
                         <CardProduto key={p.id} produto={p} onEdit={() => setModalProduto({ ...p })} />
                       ))}

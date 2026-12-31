@@ -66,7 +66,7 @@ export default function Inicio() {
         {resultadosBusca.length > 0 && (
           <section className="mb-12">
             <h2 className="font-bold text-grafite text-xl mb-5">Resultados para "{busca}"</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid-masonry">
               {resultadosBusca.map((p) => <CardProduto key={p.id} produto={p} />)}
             </div>
           </section>
@@ -89,7 +89,7 @@ export default function Inicio() {
             {destaques.length > 0 && (
               <section className="mb-12">
                 <h2 className="font-bold text-grafite text-xl mb-5">Destaques da semana</h2>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                <div className="grid-masonry">
                   {destaques.map((p) => <CardProduto key={p.id} produto={p} />)}
                 </div>
               </section>

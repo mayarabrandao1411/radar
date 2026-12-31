@@ -59,7 +59,7 @@ export default function Categoria() {
             <Link to="/" className="btn-laranja text-sm py-2.5 px-6">← Voltar ao início</Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid-masonry">
             {lista.map((p) => <CardProduto key={p.id} produto={p} />)}
           </div>
         )}
