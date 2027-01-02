@@ -5,7 +5,7 @@ import { configSite as configPadrao } from '../data/config'
 import { produtos as produtosPadrao } from '../data/produtos'
 import CardProduto from '../components/CardProduto'
 import CardCategoria from '../components/CardCategoria'
-import { Campo, CampoImagem, CampoLista, comprimirImagem } from './adminHelpers'
+import { Campo, CampoImagem, CampoLista, CampoListaImagens, comprimirImagem } from './adminHelpers'
 
 const SENHA = import.meta.env.VITE_ADMIN_PASS
 const SESSION_KEY = 'radar_admin_ok'
@@ -332,7 +332,7 @@ function ModalFormProduto({ produto, onChange, onSubmit, categorias }) {
       </div>
       <Campo label="Resumo" value={produto.resumo || ''} onChange={(v) => set('resumo', v)} required />
       <CampoImagem label="Foto principal" value={produto.imagem || ''} onChange={(v) => set('imagem', v)} preview />
-      <CampoLista label="Fotos extras" values={produto.fotos || []} onChange={(v) => set('fotos', v)} placeholder="URL da foto" />
+      <CampoListaImagens label="Fotos extras" values={produto.fotos || []} onChange={(v) => set('fotos', v)} />
       <CampoLista label="Vídeos (YouTube ou link direto)" values={produto.videos || []} onChange={(v) => set('videos', v)} placeholder="https://youtube.com/watch?v=..." />
       <div>
         <label className="text-xs font-medium text-gray-600 mb-1 block">
