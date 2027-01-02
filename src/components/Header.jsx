@@ -5,7 +5,7 @@ export default function Header({ isEditing, onEdit }) {
   const { config } = useSite()
 
   return (
-    <header className="bg-white border-b border-gray-100 sticky top-0 z-10">
+    <header className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-50">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex items-center gap-3">
         <Link to="/" className="flex items-center gap-3">
           <img
