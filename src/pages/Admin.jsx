@@ -331,7 +331,6 @@ function ModalFormProduto({ produto, onChange, onSubmit, categorias }) {
         </select>
       </div>
       <Campo label="Resumo" value={produto.resumo || ''} onChange={(v) => set('resumo', v)} required />
-      <Campo label="Descrição completa" value={produto.descricao || ''} onChange={(v) => set('descricao', v)} multiline placeholder="Detalhes, dicas de uso, tamanhos..." />
       <CampoImagem label="Foto principal" value={produto.imagem || ''} onChange={(v) => set('imagem', v)} preview />
       <CampoLista label="Fotos extras" values={produto.fotos || []} onChange={(v) => set('fotos', v)} placeholder="URL da foto" />
       <CampoLista label="Vídeos (YouTube ou link direto)" values={produto.videos || []} onChange={(v) => set('videos', v)} placeholder="https://youtube.com/watch?v=..." />

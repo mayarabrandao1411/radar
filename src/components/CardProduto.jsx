@@ -49,10 +49,6 @@ function ModalDetalhes({ produto, onClose }) {
         <div className="p-4 flex flex-col gap-4">
           <p className="text-sm text-gray-500">{produto.resumo}</p>
 
-          {produto.descricao && (
-            <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{produto.descricao}</p>
-          )}
-
           {/* Vídeos */}
           {videos.length > 0 && (
             <div className="flex flex-col gap-3">
